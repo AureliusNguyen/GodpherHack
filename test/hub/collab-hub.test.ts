@@ -76,6 +76,26 @@ describe("CollabHub", () => {
     return { ws, buf: buffered(ws) };
   }
 
+  it.each([
+    { type: "presence", activity: "investigating", responseType: "presence.update" },
+    { type: "agent.event", runId: "run_private", event: { type: "text", text: "private evidence" }, responseType: "feed.event" },
+  ])("withholds $type broadcasts until a connection authenticates", async ({ responseType, ...message }) => {
+    const publisher = await connect();
+    const observer = await connect();
+    const token = await auth.issue({ sub: "alice", login: "alice" });
+
+    publisher.ws.send(JSON.stringify({ type: "auth", token }));
+    await publisher.buf.nextWhere((event) => event.type === "auth.ok");
+    publisher.ws.send(JSON.stringify(message));
+    await publisher.buf.nextWhere((event) => event.type === responseType);
+
+    observer.ws.send(JSON.stringify({ type: "auth", token }));
+    expect((await observer.buf.next()).type).toBe("auth.ok");
+
+    publisher.ws.close();
+    observer.ws.close();
+  });
+
   it("rejects connections with an invalid token", async () => {
     const { ws, buf } = await connect();
     ws.send(JSON.stringify({ type: "auth", token: "not-a-jwt" }));

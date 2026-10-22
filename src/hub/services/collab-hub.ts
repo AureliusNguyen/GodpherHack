@@ -196,8 +196,8 @@ export class CollabHub {
 
   private broadcast(msg: unknown): void {
     const json = JSON.stringify(msg);
-    for (const ws of this.connections.keys()) {
-      if (ws.readyState === ws.OPEN) ws.send(json);
+    for (const { ws, user } of this.connections.values()) {
+      if (user && ws.readyState === ws.OPEN) ws.send(json);
     }
   }
 
