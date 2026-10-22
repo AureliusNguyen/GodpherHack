@@ -1,12 +1,5 @@
-import { webcrypto } from "node:crypto";
 import { SignJWT, jwtVerify } from "jose";
 import { z } from "zod";
-
-// jose's webapi build requires globalThis.crypto. Node 19+ has it; polyfill for Node 18.
-// configurable: true so other modules can install their own polyfill without throwing.
-if (typeof globalThis.crypto === "undefined") {
-  Object.defineProperty(globalThis, "crypto", { value: webcrypto, configurable: true });
-}
 
 const UserClaimsSchema = z.object({
   sub: z.string().min(1),

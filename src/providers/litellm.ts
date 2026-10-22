@@ -59,7 +59,7 @@ export class LiteLLMProvider implements Provider {
       max_tokens: options?.maxTokens ?? 4096,
     };
 
-    const res = await this.post<OpenAiResponse>("/v1/chat/completions", payload);
+    const res = await this.post<OpenAiResponse>("/v1/chat/completions", payload, options?.signal);
     return res.choices[0]?.message?.content ?? "";
   }
 
@@ -117,7 +117,7 @@ export class LiteLLMProvider implements Provider {
       ...(tools && tools.length > 0 ? { tools, tool_choice: "auto" } : {}),
     };
 
-    const res = await this.post<OpenAiResponse>("/v1/chat/completions", payload);
+    const res = await this.post<OpenAiResponse>("/v1/chat/completions", payload, options?.signal);
     const choice = res.choices[0];
     if (!choice) return { content: [], stopReason: "end_turn" };
 
@@ -139,7 +139,7 @@ export class LiteLLMProvider implements Provider {
     return { content, stopReason };
   }
 
-  private async post<T>(path: string, body: unknown): Promise<T> {
+  private async post<T>(path: string, body: unknown, signal?: AbortSignal): Promise<T> {
     const res = await fetch(`${this.baseUrl}${path}`, {
       method: "POST",
       headers: {
@@ -147,6 +147,7 @@ export class LiteLLMProvider implements Provider {
         Authorization: `Bearer ${this.apiKey}`,
       },
       body: JSON.stringify(body),
+      signal,
     });
     if (!res.ok) {
       const text = await res.text();

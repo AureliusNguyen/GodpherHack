@@ -13,6 +13,7 @@ export interface ChatOptions {
   maxTokens?: number;
   temperature?: number;
   system?: string;
+  signal?: AbortSignal;
 }
 
 export interface ChatWithToolsOptions {
@@ -20,6 +21,7 @@ export interface ChatWithToolsOptions {
   maxTokens?: number;
   temperature?: number;
   system?: string;
+  signal?: AbortSignal;
   tools?: import("../agent/types.js").ToolDefinition[];
 }
 

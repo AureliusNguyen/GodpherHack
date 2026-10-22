@@ -91,7 +91,15 @@ export class RunBundle {
     this.flush();
   }
 
-  complete(status: "success" | "failure" | "cancelled"): void {
+  beginTurn(): void {
+    this.metadata.status = "running";
+    this.metadata.completedAt = null;
+    this.metadata.durationMs = null;
+    this.eventLogger.log("turn.start", "Investigation turn started");
+    this.flush();
+  }
+
+  complete(status: "success" | "failure" | "cancelled" | "completed"): void {
     const now = new Date();
     this.metadata.status = status;
     this.metadata.completedAt = now.toISOString();

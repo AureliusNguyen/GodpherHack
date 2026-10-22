@@ -36,7 +36,7 @@ export class AnthropicProvider implements Provider {
         role: m.role as "user" | "assistant",
         content: m.content,
       })),
-    });
+    }, { signal: options?.signal });
 
     const textParts: string[] = [];
     for (const block of response.content) {
@@ -98,7 +98,7 @@ export class AnthropicProvider implements Provider {
       ...(options?.system ? { system: options.system } : {}),
       messages: sdkMessages,
       ...(tools && tools.length > 0 ? { tools, tool_choice: { type: "auto" as const } } : {}),
-    });
+    }, { signal: options?.signal });
 
     // Map response blocks back to our ContentBlock type
     const content: ContentBlock[] = [];

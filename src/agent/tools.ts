@@ -16,9 +16,9 @@ export function safePath(cwd: string, inputPath: string): string {
   return resolved;
 }
 
-function runBash(cmd: string, cwd: string): Promise<{ stdout: string; stderr: string }> {
+function runBash(cmd: string, cwd: string, signal?: AbortSignal): Promise<{ stdout: string; stderr: string }> {
   return new Promise((res, reject) => {
-    execFile("bash", ["-c", cmd], { cwd, timeout: BASH_TIMEOUT_MS, maxBuffer: 1024 * 1024 }, (err, stdout, stderr) => {
+    execFile("bash", ["-c", cmd], { cwd, timeout: BASH_TIMEOUT_MS, maxBuffer: 1024 * 1024, signal }, (err, stdout, stderr) => {
       if (err && (err as Error & { killed?: boolean }).killed) {
         reject(new Error(`Command timed out after ${BASH_TIMEOUT_MS / 1000}s`));
         return;
@@ -46,11 +46,11 @@ function bashTool(cwd: string): RegisteredTool {
         required: ["command"],
       },
     },
-    async execute(args) {
+    async execute(args, context) {
       const command = args.command as string;
       if (!command) return "Error: no command provided";
       try {
-        const { stdout, stderr } = await runBash(command, cwd);
+        const { stdout, stderr } = await runBash(command, cwd, context?.signal);
         let result = "";
         if (stdout) result += stdout;
         if (stderr) result += (result ? "\n" : "") + "[stderr]\n" + stderr;

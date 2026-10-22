@@ -31,7 +31,7 @@ export interface ToolDefinition {
 }
 
 /** Tool executor function */
-export type ToolExecutor = (args: Record<string, unknown>) => Promise<string>;
+export type ToolExecutor = (args: Record<string, unknown>, context?: { signal?: AbortSignal }) => Promise<string>;
 
 /** Tool definition paired with its executor */
 export interface RegisteredTool {

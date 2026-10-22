@@ -7,6 +7,7 @@ import type {
   ToolResultContent,
 } from "./types.js";
 import type { Provider } from "../providers/types.js";
+import { abortable } from "./cancellation.js";
 
 const MAX_ITERATIONS = 20;
 const MAX_TOOL_OUTPUT_LINES = 200;
@@ -20,6 +21,8 @@ export interface AgentLoopParams {
   model?: string;
   /** Optional side channel: every yielded event is also forwarded here. */
   onEvent?: (event: AgentEvent) => void;
+  signal?: AbortSignal;
+  onToolOutput?: (output: string) => string;
 }
 
 function truncateToolOutput(output: string): string {
@@ -33,7 +36,7 @@ function truncateToolOutput(output: string): string {
  * Mutates the provided history array in place (caller keeps a reference).
  */
 export async function* agentLoop(params: AgentLoopParams): AsyncGenerator<AgentEvent> {
-  const { provider, tools, systemPrompt, history, userMessage, model, onEvent } = params;
+  const { provider, tools, systemPrompt, history, userMessage, model, onEvent, signal } = params;
 
   function emit(event: AgentEvent): AgentEvent {
     try {
@@ -58,17 +61,22 @@ export async function* agentLoop(params: AgentLoopParams): AsyncGenerator<AgentE
   history.push({ role: "user", content: userMessage });
 
   for (let iteration = 0; iteration < MAX_ITERATIONS; iteration++) {
+    if (signal?.aborted) return;
     let response: ChatResponse;
     try {
-      response = await provider.chatWithTools(history, {
+      response = await abortable(() => provider.chatWithTools!(history, {
         model,
         system: systemPrompt,
         tools: tools.map((t) => t.definition),
-      });
+        signal,
+      }), signal);
     } catch (err) {
+      if (signal?.aborted) return;
       yield emit({ type: "error", message: err instanceof Error ? err.message : String(err) });
       return;
     }
+
+    if (signal?.aborted) return;
 
     // Yield text blocks
     for (const block of response.content) {
@@ -78,6 +86,12 @@ export async function* agentLoop(params: AgentLoopParams): AsyncGenerator<AgentE
     }
 
     // If no tool use, we're done
+    if (response.stopReason === "max_tokens") {
+      history.push({ role: "assistant", content: response.content });
+      yield emit({ type: "error", message: "Model output limit reached. The response is incomplete." });
+      return;
+    }
+
     if (response.stopReason !== "tool_use") {
       // Append assistant message to history
       history.push({ role: "assistant", content: response.content });
@@ -104,6 +118,10 @@ export async function* agentLoop(params: AgentLoopParams): AsyncGenerator<AgentE
     const toolResults: ToolResultContent[] = [];
 
     for (const block of toolUseBlocks) {
+      if (signal?.aborted) {
+        toolResults.push({ type: "tool_result", toolUseId: block.id, content: "Execution cancelled", isError: true });
+        continue;
+      }
       yield emit({ type: "tool_call", id: block.id, name: block.name, input: block.input });
 
       const tool = toolMap.get(block.name);
@@ -117,8 +135,9 @@ export async function* agentLoop(params: AgentLoopParams): AsyncGenerator<AgentE
       }
 
       try {
-        const rawOutput = await tool.execute(block.input);
-        const output = truncateToolOutput(rawOutput);
+        signal?.throwIfAborted();
+        const rawOutput = await tool.execute(block.input, { signal });
+        const output = params.onToolOutput?.(rawOutput) ?? truncateToolOutput(rawOutput);
         const isError = output.startsWith("Error:");
         toolResults.push({ type: "tool_result", toolUseId: block.id, content: output, isError });
         yield emit({ type: "tool_result", id: block.id, name: block.name, output, isError, durationMs: Date.now() - start });

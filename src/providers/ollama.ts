@@ -50,7 +50,7 @@ export class OllamaProvider implements Provider {
       },
     };
 
-    const res = await this.post<OllamaChatResponse>("/api/chat", payload);
+    const res = await this.post<OllamaChatResponse>("/api/chat", payload, options?.signal);
     return res.message.content ?? "";
   }
 
@@ -106,7 +106,7 @@ export class OllamaProvider implements Provider {
       ...(tools && tools.length > 0 ? { tools } : {}),
     };
 
-    const res = await this.post<OllamaChatResponse>("/api/chat", payload);
+    const res = await this.post<OllamaChatResponse>("/api/chat", payload, options?.signal);
 
     const content: ContentBlock[] = [];
     if (res.message.content) content.push({ type: "text", text: res.message.content });
@@ -127,11 +127,12 @@ export class OllamaProvider implements Provider {
     return { content, stopReason };
   }
 
-  private async post<T>(path: string, body: unknown): Promise<T> {
+  private async post<T>(path: string, body: unknown, signal?: AbortSignal): Promise<T> {
     const res = await fetch(`${this.baseUrl}${path}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
+      signal,
     });
     if (!res.ok) {
       const text = await res.text();
