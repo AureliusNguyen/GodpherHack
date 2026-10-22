@@ -1,6 +1,6 @@
 # GodpherHack
 
-A terminal workspace for CTF investigation, with model-driven tools, writeup retrieval, and optional team collaboration. The configurable security-analysis workflows and local knowledge backend are tracked in [the implementation plan](docs/implementation-plan.md).
+A terminal workspace for CTF investigation, with model-driven tools, configurable writeup retrieval, and optional team collaboration. The broader security-analysis workflows are tracked in [the implementation plan](docs/implementation-plan.md).
 
 ## Run locally
 
@@ -61,7 +61,16 @@ Configure `JWT_SECRET`, `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, and `HUB_BAS
 
 The Hub supports challenge analysis/retrieval, writeup submission/deletion, health, metrics, and live collaboration. Collaboration broadcasts are withheld until a connection authenticates. Separate team/workspace authorization remains a planned change.
 
-With `PINECONE_API_KEY`, the Hub uses Pinecone; otherwise it uses nonpersistent in-memory storage. Local model inference does not make Pinecone retrieval local. A self-hosted Qdrant backend and local embeddings are planned for the lab deployment; users will retain optional API model and storage choices.
+Select `WRITEUP_BACKEND=memory`, `local`, `qdrant`, or `pinecone` on the Hub. Qdrant uses independently configured Ollama or compatible-API embeddings. Changing the CLI chat model does not change or rebuild the knowledge index. Without an explicit backend, the legacy behavior remains: a Pinecone key selects Pinecone; otherwise storage is in memory. See [retrieval configuration](docs/retrieval.md) for local setup, API endpoints, and embedding compatibility.
+
+Teams can host the Hub on their own machine or cloud account. Configure `HUB_BASE_URL=https://hub.example.com` on both the server and clients, or pass `--hub` to the CLI:
+
+```bash
+node dist/cli.js auth login --hub https://hub.example.com
+node dist/cli.js --hub https://hub.example.com --challenge-dir challenges/my-challenge
+```
+
+The server URL must match the GitHub OAuth callback at `<HUB_BASE_URL>/auth/github/callback`; a reverse proxy must forward WebSocket upgrades. Authentication, retrieval, submission, and collaboration use the selected endpoint. Tokens and retrieval caches are scoped to that Hub; cached retrieval is also scoped to the signed-in session. PostgreSQL-backed workspaces and RLS are the next team-isolation milestone, described in [team hosting](docs/team-hosting.md). They are not implemented yet.
 
 Ghidra and IDA integrate through MCP. Their tool packs connect lazily when invoked. Prompt files in `prompts/` define the agent instructions and tool-specific guidance.
 

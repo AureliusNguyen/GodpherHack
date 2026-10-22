@@ -28,6 +28,7 @@
     "@hono/zod-validator": "^0.7.6",
     "@modelcontextprotocol/sdk": "^1.27.0",
     "@pinecone-database/pinecone": "^7.1.0",
+    "@qdrant/js-client-rest": "~1.18.0",
     "commander": "^12.1.0",
     "hono": "^4.11.10",
     "ink": "^8.0.0",
@@ -43,9 +44,9 @@
     "@types/node": "^20.17.19",
     "@types/react": "^19.3.0",
     "@types/ws": "^8.18.1",
+    "ink-testing-library": "^4.0.0",
     "tsup": "^8.4.0",
     "tsx": "^4.21.0",
-    "ink-testing-library": "^4.0.0",
     "typescript": "^5.7.3",
     "vitest": "^3.0.6"
   }

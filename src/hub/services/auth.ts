@@ -1,5 +1,6 @@
 import { SignJWT, jwtVerify } from "jose";
 import { z } from "zod";
+import { normalizeBaseUrl } from "../../shared/urls.js";
 
 const UserClaimsSchema = z.object({
   sub: z.string().min(1),
@@ -109,7 +110,7 @@ export function authConfigFromEnv(): AuthConfig | null {
   const jwtSecret = process.env.JWT_SECRET;
   const githubClientId = process.env.GITHUB_CLIENT_ID;
   const githubClientSecret = process.env.GITHUB_CLIENT_SECRET;
-  const hubBaseUrl = process.env.HUB_BASE_URL ?? "http://localhost:3000";
+  const hubBaseUrl = normalizeBaseUrl(process.env.HUB_BASE_URL || "http://localhost:3000");
 
   if (!jwtSecret || !githubClientId || !githubClientSecret) return null;
   return { jwtSecret, githubClientId, githubClientSecret, hubBaseUrl };

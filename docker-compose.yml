@@ -17,9 +17,11 @@ services:
     ports:
       - "3000:3000"
     environment:
-      # Pinecone (optional). Without these, Hub falls back to in-memory.
+      WRITEUP_BACKEND: ${WRITEUP_BACKEND:-}
+      WRITEUP_DIRECTORY: /data/writeups
       PINECONE_API_KEY: ${PINECONE_API_KEY:-}
       PINECONE_INDEX_NAME: ${PINECONE_INDEX_NAME:-ctf-writeups}
+      PINECONE_NAMESPACE: ${PINECONE_NAMESPACE:-writeups}
       # Auth (optional). All three must be set to enable.
       JWT_SECRET: ${JWT_SECRET:-}
       GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:-}
@@ -27,9 +29,13 @@ services:
       HUB_BASE_URL: ${HUB_BASE_URL:-http://localhost:3000}
       # Set to "true" to run an open Hub (no auth). Refused otherwise.
       ALLOW_ANONYMOUS_HUB: ${ALLOW_ANONYMOUS_HUB:-}
+    volumes:
+      - hub-writeups:/data/writeups
     healthcheck:
       test: ["CMD-SHELL", "node -e \"fetch('http://localhost:3000/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))\""]
       interval: 15s
       timeout: 5s
       retries: 3
       start_period: 10s
+volumes:
+  hub-writeups:

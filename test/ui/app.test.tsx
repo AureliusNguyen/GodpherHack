@@ -13,12 +13,18 @@ describe("terminal workspace", () => {
   beforeEach(async () => {
     directory = await mkdtemp(join(tmpdir(), "godpherhack-ui-"));
     vi.stubEnv("HUB_BASE_URL", "");
+    vi.stubEnv("HUB_URL", "");
     vi.stubEnv("GODPHERHACK_REDUCED_MOTION", "1");
   });
   afterEach(async () => {
     cleanup();
     vi.unstubAllEnvs();
     await rm(directory, { recursive: true, force: true });
+  });
+
+  it("accepts an explicit team Hub without requiring a shell environment setting", async () => {
+    const view = render(<App challengeDir={directory} hubUrl="https://team.example/" />);
+    await vi.waitFor(() => expect(view.lastFrame()).toContain("Connect to your team Hub"));
   });
 
   it("runs a task, displays complete output, and preserves the model choice across turns", async () => {

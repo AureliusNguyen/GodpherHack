@@ -8,6 +8,7 @@ import { AgentSession } from "../agent/session.js";
 import { GHIDRA_TOOL_DEFINITIONS, createGhidraAdapter, IDA_TOOL_DEFINITIONS, createIdaAdapter } from "../tools/index.js";
 import { CollabClient } from "../client/collab-client.js";
 import { loginWithGithub, readStoredToken } from "../client/auth-client.js";
+import { configuredHubUrl } from "../shared/urls.js";
 import { Activity, ChoiceSelector, Composer, Transcript, toolSummary, type TranscriptMessage } from "./components.js";
 
 interface User {
@@ -23,12 +24,12 @@ interface Choice {
 
 export interface AppProps {
   challengeDir?: string;
+  hubUrl?: string;
   initialProvider?: Provider;
   initialModel?: string;
 }
 
-function storedUser(): User | null {
-  const hub = process.env.HUB_BASE_URL;
+function storedUser(hub?: string): User | null {
   if (!hub) return null;
   const token = readStoredToken(hub);
   if (!token) return null;
@@ -61,11 +62,12 @@ function useTerminalSize() {
   return size;
 }
 
-export function App({ challengeDir, initialProvider, initialModel }: AppProps) {
+export function App({ challengeDir, hubUrl, initialProvider, initialModel }: AppProps) {
   const { exit } = useApp();
   const { columns, rows } = useTerminalSize();
   const cwd = resolve(challengeDir ?? process.cwd());
-  const [user, setUser] = useState(storedUser);
+  const hub = configuredHubUrl(hubUrl);
+  const [user, setUser] = useState(() => storedUser(hub));
   const [provider, setProvider] = useState<Provider | null>(initialProvider ?? null);
   const [model, setModel] = useState<string | null>(initialModel ?? (initialProvider ? PROVIDER_MODELS[initialProvider.info.slug][0]?.id ?? null : null));
   const [messages, setMessages] = useState<TranscriptMessage[]>([]);
@@ -78,7 +80,7 @@ export function App({ challengeDir, initialProvider, initialModel }: AppProps) {
   const [details, setDetails] = useState<string | null>(null);
   const [detailOffset, setDetailOffset] = useState(0);
   const [online, setOnline] = useState<number | null>(null);
-  const [choice, setChoice] = useState<Choice | null>(() => initialProvider ? null : process.env.HUB_BASE_URL && !user ? authChoice() : providerChoice());
+  const [choice, setChoice] = useState<Choice | null>(() => initialProvider ? null : hub && !user ? authChoice() : providerChoice());
   const counter = useRef(0);
   const session = useRef<AgentSession | null>(null);
   const collaboration = useRef<CollabClient | null>(null);
@@ -105,7 +107,6 @@ export function App({ challengeDir, initialProvider, initialModel }: AppProps) {
   }, []);
 
   useEffect(() => {
-    const hub = process.env.HUB_BASE_URL;
     if (!hub || !user) return;
     const client = new CollabClient(hub, {
       onOpen: () => setOnline(0),
@@ -118,7 +119,7 @@ export function App({ challengeDir, initialProvider, initialModel }: AppProps) {
       client.close();
       collaboration.current = null;
     };
-  }, [user]);
+  }, [hub, user]);
 
   function providerChoice(): Choice {
     const slugs = (Object.keys(PROVIDERS) as ProviderSlug[]).filter((slug) => slug !== "openai");
@@ -155,13 +156,12 @@ export function App({ challengeDir, initialProvider, initialModel }: AppProps) {
   }
 
   async function signIn() {
-    const hub = process.env.HUB_BASE_URL;
     if (!hub) return;
     setBusy(true);
     setActivity("Waiting for GitHub sign-in");
     try {
       await loginWithGithub(hub, { onAuthUrl: (url) => append({ type: "system", text: `Open this URL to sign in:\n${url}` }) });
-      const identity = storedUser();
+      const identity = storedUser(hub);
       if (!identity) throw new Error("The Hub did not return a valid identity");
       setUser(identity);
       append({ type: "system", text: `Signed in as @${identity.login}.` });
@@ -205,7 +205,7 @@ export function App({ challengeDir, initialProvider, initialModel }: AppProps) {
   async function investigate(text: string) {
     if (!provider || !bridge.current) return;
     const activeSession = session.current ??= new AgentSession(cwd);
-    const tools = [...createBuiltinTools(cwd), ...createWriteupTools(cwd), ...createQemuTools(cwd), ...bridge.current.getTools()];
+    const tools = [...createBuiltinTools(cwd), ...createWriteupTools(cwd, hub), ...createQemuTools(cwd), ...bridge.current.getTools()];
     const systemPrompt = buildSystemPrompt(cwd, [...bridge.current.getPromptKeys(), "qemu"]);
     setBusy(true);
     setActivity("Thinking");
@@ -335,7 +335,7 @@ export function App({ challengeDir, initialProvider, initialModel }: AppProps) {
   );
 }
 
-export async function startApp(options?: { challengeDir?: string }) {
-  const instance = render(<App challengeDir={options?.challengeDir} />, { exitOnCtrlC: false, maxFps: 30, incrementalRendering: true });
+export async function startApp(options?: { challengeDir?: string; hubUrl?: string }) {
+  const instance = render(<App challengeDir={options?.challengeDir} hubUrl={options?.hubUrl} />, { exitOnCtrlC: false, maxFps: 30, incrementalRendering: true });
   await instance.waitUntilExit();
 }

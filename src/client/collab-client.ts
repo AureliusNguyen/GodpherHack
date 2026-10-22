@@ -2,6 +2,7 @@ import WebSocket from "ws";
 import { readStoredToken } from "./auth-client.js";
 import type { PresenceEntry, FeedEvent } from "../hub/services/collab-hub.js";
 import type { AgentEvent } from "../agent/types.js";
+import { normalizeBaseUrl } from "../shared/urls.js";
 
 export type CollabMessage =
   | { type: "auth.ok"; user: { sub: string; login: string } }
@@ -31,7 +32,9 @@ export class CollabClient {
   constructor(
     private hubBaseUrl: string,
     private handlers: CollabHandlers = {},
-  ) {}
+  ) {
+    this.hubBaseUrl = normalizeBaseUrl(hubBaseUrl);
+  }
 
   connect(): void {
     if (this.ws || this.closed) return;

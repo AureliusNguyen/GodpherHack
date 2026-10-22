@@ -1,4 +1,5 @@
 import { Command } from "commander";
+import { configuredHubUrl } from "./shared/urls.js";
 
 const program = new Command();
 
@@ -7,9 +8,10 @@ program
   .description("CLI Agent for CTF solving")
   .version("0.1.0")
   .option("-d, --challenge-dir <dir>", "Challenge working directory", process.cwd())
+  .option("--hub <url>", "Team Hub base URL")
   .action(async (opts) => {
     const { startApp } = await import("./ui/App.js");
-    await startApp({ challengeDir: opts.challengeDir });
+    await startApp({ challengeDir: opts.challengeDir, hubUrl: opts.hub });
   });
 
 program
@@ -26,12 +28,13 @@ const authCmd = program.command("auth").description("Manage authentication with 
 authCmd
   .command("login")
   .description("Sign in to the Hub via GitHub OAuth")
-  .option("--hub <url>", "Hub base URL", process.env.HUB_BASE_URL ?? "http://localhost:3000")
+  .option("--hub <url>", "Hub base URL")
   .action(async (opts) => {
     const { loginWithGithub } = await import("./client/auth-client.js");
     try {
-      await loginWithGithub(opts.hub);
-      console.log(`Logged in to ${opts.hub}`);
+      const hub = configuredHubUrl(opts.hub ?? program.opts().hub) ?? "http://localhost:3000";
+      await loginWithGithub(hub);
+      console.log(`Logged in to ${hub}`);
     } catch (err) {
       console.error(`Login failed: ${err instanceof Error ? err.message : String(err)}`);
       process.exit(1);

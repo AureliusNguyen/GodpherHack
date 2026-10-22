@@ -8,16 +8,24 @@ import type {
 } from "../shared/api-types.js";
 import { FileCache, cacheKey } from "./cache.js";
 import { readStoredToken } from "./auth-client.js";
+import { configuredHubUrl } from "../shared/urls.js";
 
 const RETRIEVAL_TTL = 1000 * 60 * 60 * 24; // 24 hours for RAG results
+
+interface HubHealth {
+  status: string;
+  analyzerVersion: string;
+  indexGeneration: number;
+  indexRevision?: string;
+}
 
 export class HubClient {
   private baseUrl: string;
   private cache: FileCache;
 
-  constructor(baseUrl = "http://localhost:3000") {
-    this.baseUrl = baseUrl.replace(/\/$/, "");
-    this.cache = new FileCache();
+  constructor(baseUrl?: string, cache = new FileCache()) {
+    this.baseUrl = configuredHubUrl(baseUrl) ?? "http://localhost:3000";
+    this.cache = cache;
   }
 
   private authHeaders(): Record<string, string> {
@@ -25,21 +33,18 @@ export class HubClient {
     return token ? { Authorization: `Bearer ${token}` } : {};
   }
 
-  async health(): Promise<{ status: string; analyzerVersion: string; indexGeneration: number }> {
+  async health(): Promise<HubHealth> {
     const res = await fetch(`${this.baseUrl}/health`);
     if (!res.ok) throw new Error(`Hub health check failed: ${res.status}`);
-    return res.json() as Promise<{ status: string; analyzerVersion: string; indexGeneration: number }>;
+    return res.json() as Promise<HubHealth>;
   }
 
   async analyze(req: AnalyzeRequest): Promise<AnalyzeResponse> {
-    const { indexGeneration, analyzerVersion } = await this.health();
-
-    // One cache, keyed on both fences. indexGeneration invalidates when
-    // new writeups are indexed; analyzerVersion invalidates when the
-    // categorization/keyword logic changes server-side. Without the
-    // latter, a 24h-cached response keeps stale category labels across
-    // an analyzer upgrade.
-    const retrievalKey = cacheKey("retrieval", req, analyzerVersion, indexGeneration);
+    const { indexGeneration, indexRevision, analyzerVersion } = await this.health();
+    const retrievalKey = cacheKey(
+      "retrieval", this.baseUrl, readStoredToken(this.baseUrl), req,
+      analyzerVersion, indexRevision ?? indexGeneration,
+    );
     const cached = await this.cache.get<AnalyzeResponse>(retrievalKey);
     if (cached) return cached;
 

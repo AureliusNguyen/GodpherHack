@@ -3,6 +3,7 @@ import { spawn } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync, existsSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
+import { normalizeBaseUrl } from "../shared/urls.js";
 
 const AUTH_FILE = join(homedir(), ".godpherhack", "auth.json");
 const LOGIN_TIMEOUT_MS = 5 * 60 * 1000;
@@ -18,7 +19,7 @@ export function readStoredToken(hubBaseUrl: string): string | null {
   try {
     const raw = readFileSync(AUTH_FILE, "utf-8");
     const data = JSON.parse(raw) as StoredAuth;
-    if (data.hubBaseUrl !== hubBaseUrl) return null;
+    if (normalizeBaseUrl(data.hubBaseUrl) !== normalizeBaseUrl(hubBaseUrl)) return null;
     return data.token;
   } catch {
     return null;
@@ -55,6 +56,7 @@ export interface LoginOptions {
  * waits for token redirect, persists to ~/.godpherhack/auth.json.
  */
 export async function loginWithGithub(hubBaseUrl: string, opts: LoginOptions = {}): Promise<string> {
+  hubBaseUrl = normalizeBaseUrl(hubBaseUrl);
   return new Promise((resolve, reject) => {
     const server = createServer((req, res) => {
       const url = new URL(req.url ?? "/", `http://localhost`);

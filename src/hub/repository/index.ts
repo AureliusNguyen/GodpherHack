@@ -1,5 +1,10 @@
 export type { WriteupRepository, SearchQuery, SearchResult } from "./types.js";
-export type { EmbeddingProvider } from "./embeddings.js";
+export { HttpEmbeddingProvider, type EmbeddingProvider, type EmbeddingSpace } from "./embeddings.js";
+export type { WriteupVectorStore } from "./vector-store.js";
+export { VectorWriteupRepository } from "./vector-repository.js";
+export { QdrantWriteupVectorStore } from "./qdrant.js";
+export { createWriteupRepository } from "./factory.js";
+export { repositoryConfigFromEnv, type RepositoryConfig } from "./config.js";
 export { InMemoryWriteupRepository } from "./in-memory.js";
 export { PineconeWriteupRepository, type PineconeRepoConfig } from "./pinecone.js";
 export { LocalFileWriteupRepository } from "./local-file.js";
