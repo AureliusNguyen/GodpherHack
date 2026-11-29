@@ -36,6 +36,7 @@ export const RunStatusSchema = z.enum([
   "success",
   "failure",
   "cancelled",
+  "completed",
 ]);
 
 export type RunStatus = z.infer<typeof RunStatusSchema>;
@@ -64,6 +65,8 @@ export const RunEventTypeSchema = z.enum([
   "step.end",
   "run.end",
   "error",
+  "agent.event",
+  "turn.start",
 ]);
 
 export type RunEventType = z.infer<typeof RunEventTypeSchema>;

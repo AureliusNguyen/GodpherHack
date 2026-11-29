@@ -7,44 +7,48 @@ import type {
   SolveSubmitResponse,
 } from "../shared/api-types.js";
 import { FileCache, cacheKey } from "./cache.js";
+import { readStoredToken } from "./auth-client.js";
+import { configuredHubUrl } from "../shared/urls.js";
 
-const ANALYSIS_TTL = 1000 * 60 * 60;       // 1 hour for LLM categorization
 const RETRIEVAL_TTL = 1000 * 60 * 60 * 24; // 24 hours for RAG results
+
+interface HubHealth {
+  status: string;
+  analyzerVersion: string;
+  indexGeneration: number;
+  indexRevision?: string;
+}
 
 export class HubClient {
   private baseUrl: string;
   private cache: FileCache;
 
-  constructor(baseUrl = "http://localhost:3000") {
-    this.baseUrl = baseUrl.replace(/\/$/, "");
-    this.cache = new FileCache();
+  constructor(baseUrl?: string, cache = new FileCache()) {
+    this.baseUrl = configuredHubUrl(baseUrl) ?? "http://localhost:3000";
+    this.cache = cache;
   }
 
-  async health(): Promise<{ status: string; analyzerVersion: string; indexGeneration: number }> {
+  private authHeaders(): Record<string, string> {
+    const token = readStoredToken(this.baseUrl);
+    return token ? { Authorization: `Bearer ${token}` } : {};
+  }
+
+  async health(): Promise<HubHealth> {
     const res = await fetch(`${this.baseUrl}/health`);
     if (!res.ok) throw new Error(`Hub health check failed: ${res.status}`);
-    return res.json() as Promise<{ status: string; analyzerVersion: string; indexGeneration: number }>;
+    return res.json() as Promise<HubHealth>;
   }
 
   async analyze(req: AnalyzeRequest): Promise<AnalyzeResponse> {
-    const { indexGeneration, analyzerVersion } = await this.health();
-
-    // Analysis cache: keyed by challenge + analyzerVersion (invalidates on analyzer upgrade)
-    const analysisKey = cacheKey("analysis", req.challenge, analyzerVersion);
-
-    // Retrieval cache: keyed by challenge + topK + indexGeneration (invalidates on RAG changes)
-    const retrievalKey = cacheKey("retrieval", req, indexGeneration);
-    const cachedRetrieval = await this.cache.get<AnalyzeResponse>(retrievalKey);
-
-    // Retrieval layer covers both analysis + writeups — return if valid
-    if (cachedRetrieval) return cachedRetrieval;
-
-    // Analysis-only cache: same analysis but writeups may have changed
-    const cachedAnalysis = await this.cache.get<AnalyzeResponse>(analysisKey);
-    if (cachedAnalysis) return cachedAnalysis;
+    const { indexGeneration, indexRevision, analyzerVersion } = await this.health();
+    const retrievalKey = cacheKey(
+      "retrieval", this.baseUrl, readStoredToken(this.baseUrl), req,
+      analyzerVersion, indexRevision ?? indexGeneration,
+    );
+    const cached = await this.cache.get<AnalyzeResponse>(retrievalKey);
+    if (cached) return cached;
 
     const res = await this.post<AnalyzeResponse>("/challenges/analyze", req);
-    await this.cache.set(analysisKey, res, ANALYSIS_TTL);
     await this.cache.set(retrievalKey, res, RETRIEVAL_TTL);
     return res;
   }
@@ -62,6 +66,7 @@ export class HubClient {
   async deleteSolve(id: string): Promise<{ deleted: boolean; id: string }> {
     const res = await fetch(`${this.baseUrl}/solves/${encodeURIComponent(id)}`, {
       method: "DELETE",
+      headers: this.authHeaders(),
     });
 
     if (!res.ok) {
@@ -75,7 +80,10 @@ export class HubClient {
   private async post<T>(path: string, body: unknown): Promise<T> {
     const res = await fetch(`${this.baseUrl}${path}`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        ...this.authHeaders(),
+      },
       body: JSON.stringify(body),
     });
 

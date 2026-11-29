@@ -4,4 +4,27 @@ dist/
 *.tsbuildinfo
 CLAUDE.md
 .claude/
+.codex
 proposal.tex
+master.txt
+challenges/
+writeups/**/*.txt
+writeups/.upserted.json
+bench/.venv/
+bench/results/
+bench/__pycache__/
+__pycache__/
+.env
+.env.*
+!.env.example
+
+# Local reports and raw recordings
+final_report.*
+hammer-chart.png
+docs/presentation/demo.mp4
+
+# Claude Code orientation cache
+.claude/peek-map.json
+.claude/peek-map.json.tmp
+.claude/.peek-sessions
+.claude/.peek.lock
