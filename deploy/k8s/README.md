@@ -1,59 +1,56 @@
-# Kubernetes manifests for GodpherHack Hub
+# Kubernetes manifests for the Hub
 
-These manifests deploy the Hub at production scale: 2 replicas with HPA
-to 10, ingress with WebSocket upgrade for `/ws/collab`, ServiceMonitor
-for prometheus-operator scraping.
+These manifests run the Hub with 2 replicas that autoscale to 10, an ingress that forwards WebSocket upgrades for `/ws/collab`, and an optional ServiceMonitor for prometheus-operator.
 
 ## Layout
 
-```
-namespace.yaml         Namespace
-configmap.yaml         Non-secret config (HUB_BASE_URL, index name)
-secret.yaml.template   Secret template -- do NOT apply directly
-deployment.yaml        Hub Deployment (2 replicas, security-hardened)
-service.yaml           ClusterIP on port 80 -> hub:3000
-ingress.yaml           nginx Ingress with TLS + WebSocket support
-hpa.yaml               HorizontalPodAutoscaler 2-10 on CPU/memory
-servicemonitor.yaml    prometheus-operator scrape config (optional)
-kustomization.yaml     Bundles everything except secret.yaml.template
-```
+| File | Purpose |
+| --- | --- |
+| `namespace.yaml` | Namespace |
+| `configmap.yaml` | Non-secret config (`HUB_BASE_URL`, index name) |
+| `secret.yaml.template` | Secret template. Do not apply it directly. |
+| `deployment.yaml` | Hub Deployment (2 replicas, non-root, read-only filesystem) |
+| `service.yaml` | ClusterIP on port 80, forwarding to the Hub on 3000 |
+| `ingress.yaml` | nginx Ingress with TLS and WebSocket support |
+| `hpa.yaml` | HorizontalPodAutoscaler, 2 to 10 replicas on CPU and memory |
+| `servicemonitor.yaml` | prometheus-operator scrape config (optional) |
+| `kustomization.yaml` | Bundles everything except the secret template |
 
 ## Apply
 
-```bash
-# 1. Build and push the image somewhere your cluster can pull
-docker build -t YOUR_REGISTRY/godpherhack-hub:VERSION .
-docker push YOUR_REGISTRY/godpherhack-hub:VERSION
+1. Build and push the image to a registry your cluster can pull from:
 
-# 2. Edit deployment.yaml -> spec.template.spec.containers[0].image to your tag
-# 3. Edit configmap.yaml + ingress.yaml host to match your domain
-# 4. Create the secret (do this BEFORE applying)
-kubectl create namespace godpherhack
-kubectl create secret generic godpherhack-hub-secrets \
-  -n godpherhack \
-  --from-literal=PINECONE_API_KEY=... \
-  --from-literal=JWT_SECRET=$(openssl rand -hex 32) \
-  --from-literal=GITHUB_CLIENT_ID=... \
-  --from-literal=GITHUB_CLIENT_SECRET=... \
-  --from-literal=ANTHROPIC_API_KEY=...
+   ```bash
+   docker build -t YOUR_REGISTRY/godpherhack-hub:VERSION .
+   docker push YOUR_REGISTRY/godpherhack-hub:VERSION
+   ```
 
-# 5. Apply the rest
-kubectl apply -k deploy/k8s/
-```
+2. Set that image tag in `deployment.yaml`, and your domain in `configmap.yaml` and `ingress.yaml`.
 
-## Validate without a cluster
+3. Create the secret before applying anything else:
 
-```bash
-kubectl apply --dry-run=client -k deploy/k8s/
-```
+   ```bash
+   kubectl create namespace godpherhack
+   kubectl create secret generic godpherhack-hub-secrets \
+     -n godpherhack \
+     --from-literal=PINECONE_API_KEY=... \
+     --from-literal=JWT_SECRET=$(openssl rand -hex 32) \
+     --from-literal=GITHUB_CLIENT_ID=... \
+     --from-literal=GITHUB_CLIENT_SECRET=... \
+     --from-literal=ANTHROPIC_API_KEY=...
+   ```
 
-## What's deferred
+4. Apply the rest:
 
-- Service mesh / mTLS between Hub instances
-- Network policies (lock down egress to GitHub + Pinecone + Anthropic only)
-- PodDisruptionBudget (the rolling-update strategy already gives
-  zero-downtime deploys, but a PDB is still good hygiene)
-- Multi-instance presence/feed sync via Redis Pub/Sub. Today
-  CollabHub is in-memory per pod, so users only see peers on the same
-  pod. Sticky sessions (via ingress session affinity) is a
-  workaround; Redis is the real fix.
+   ```bash
+   kubectl apply -k deploy/k8s/
+   ```
+
+To validate without a cluster, run `kubectl apply --dry-run=client -k deploy/k8s/`.
+
+## Not included yet
+
+- **Cross-pod collaboration.** Presence and the activity feed live in memory per pod, so users only see peers on the same pod. Ingress session affinity is a workaround; Redis Pub/Sub is the real fix.
+- **Network policies** restricting egress to GitHub, the vector store, and the model provider.
+- **PodDisruptionBudget.** Rolling updates already avoid downtime, but a budget is still good hygiene.
+- **Service mesh or mTLS** between Hub instances.

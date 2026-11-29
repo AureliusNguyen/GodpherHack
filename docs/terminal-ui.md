@@ -1,6 +1,6 @@
 # Terminal UI implementation and validation
 
-The user requested a terminal experience similar to modern coding agents, prioritizing smooth interaction over the previous decorative header. The surface uses an operational layout: native scrollback for completed content, a compact composer, one activity line, and a restrained cyan accent with explicit error/success states.
+The terminal is modeled on modern coding agents and favors smooth interaction over the earlier decorative header. It uses an operational layout: native scrollback for completed content, a compact composer, one activity line, and a restrained cyan accent with explicit error/success states.
 
 ## Rendering changes
 
@@ -20,8 +20,8 @@ The existing UI was observed emitting repeated full-screen clear sequences when 
 
 | Viewport | Workload | Observed full-screen clears |
 | --- | --- | --- |
-| 80×24 | 80-line response, 100-line tool output, inspector paging, cancellation, help, 3,000-character input, exit | 0 |
-| 40×12 | Same workload | 0 |
+| 80x24 | 80-line response, 100-line tool output, inspector paging, cancellation, help, 3,000-character input, exit | 0 |
+| 40x12 | Same workload | 0 |
 
 Both sessions exited successfully. The terminal smoke script additionally asserts that completed output is printed once. These checks measure rendering behavior; they do not establish LLM inference latency or solve quality.
 

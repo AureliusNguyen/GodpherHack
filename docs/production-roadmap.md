@@ -142,14 +142,14 @@ The effort ranges below are rough estimates for one experienced developer, exclu
 
 | Stage | Scope | Acceptance criteria | Rough effort |
 | --- | --- | --- | --- |
-| 1. Shared-service foundation | Authenticated broadcasts, workspace authorization design, request/frame limits, rate limits, persistence configuration, CI, documentation | An unauthenticated socket receives no private events; scoped users cannot read/delete another workspace's data; production mode refuses volatile storage; required checks run automatically | 1–2 weeks |
-| 2. Reliable local runtime | Headless interface, structured tool results, cancellation/budgets, run bundle wiring, LangGraph checkpointing | A run survives process restart; cancellation cleans up child processes; exhausted budget produces a partial result; truncation is never reported as verified completion | 1–2 weeks |
-| 3. Isolated execution and verification | Runner abstraction, tool images, isolated grader, reproducible output | Host secrets are unavailable to the runner; limits are enforced; a clean rerun reproduces a verified toy challenge; grader metadata is inaccessible to the solver | 1–2 weeks |
-| 4. Measured capability | Benchmark adapters, trace/usage collection, retrieval experiments, interactive tools | Baseline report exists; regressions are visible; new strategies are compared under the same cost/time limits | 1–2 weeks |
-| 5. Team product | Web workspace, durable room-scoped collaboration, reliable sharing, platform imports | Two users can coordinate and resume work; authorization holds across API/events/files; core workflows work from a clean install | 2–3 weeks |
+| 1. Shared-service foundation | Authenticated broadcasts, workspace authorization design, request/frame limits, rate limits, persistence configuration, CI, documentation | An unauthenticated socket receives no private events; scoped users cannot read/delete another workspace's data; production mode refuses volatile storage; required checks run automatically | 1-2 weeks |
+| 2. Reliable local runtime | Headless interface, structured tool results, cancellation/budgets, run bundle wiring, LangGraph checkpointing | A run survives process restart; cancellation cleans up child processes; exhausted budget produces a partial result; truncation is never reported as verified completion | 1-2 weeks |
+| 3. Isolated execution and verification | Runner abstraction, tool images, isolated grader, reproducible output | Host secrets are unavailable to the runner; limits are enforced; a clean rerun reproduces a verified toy challenge; grader metadata is inaccessible to the solver | 1-2 weeks |
+| 4. Measured capability | Benchmark adapters, trace/usage collection, retrieval experiments, interactive tools | Baseline report exists; regressions are visible; new strategies are compared under the same cost/time limits | 1-2 weeks |
+| 5. Team product | Web workspace, durable room-scoped collaboration, reliable sharing, platform imports | Two users can coordinate and resume work; authorization holds across API/events/files; core workflows work from a clean install | 2-3 weeks |
 | 6. Advanced agents | Bounded specialist delegation, model escalation, run branching, teaching mode | Each capability demonstrates a measured solve-quality or user-workflow benefit; aggregate budgets and artifacts remain consistent | Incremental |
 
-Before public hosted execution, stages 1–3 are release gates. Before describing solver capability publicly, stage 4 should produce reproducible evidence. Before separate organizations share the service, workspace isolation must cover all data paths, including caches and telemetry.
+Before public hosted execution, stages 1-3 are release gates. Before describing solver capability publicly, stage 4 should produce reproducible evidence. Before separate organizations share the service, workspace isolation must cover all data paths, including caches and telemetry.
 
 Suggested first implementation PRs:
 

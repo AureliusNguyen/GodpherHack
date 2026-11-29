@@ -1,34 +1,34 @@
 # Observability
 
-Prometheus + Grafana stack for the Hub. Provisioned dashboards land in
-the `GodpherHack` folder of the running Grafana instance.
+Prometheus and Grafana for the Hub, with a dashboard provisioned automatically.
+
+![Grafana dashboard for the Hub](../../docs/assets/grafana.png)
 
 ## Run locally
 
+From the repository root:
+
 ```bash
-# from the repo root
 docker compose -f docker-compose.yml -f docker-compose.observability.yml up -d
 ```
 
-- Hub:        http://localhost:3000
-- Prometheus: http://localhost:9090
-- Grafana:    http://localhost:3001 (default login: admin / admin)
+| Service | URL |
+| --- | --- |
+| Hub | http://localhost:3000 |
+| Prometheus | http://localhost:9090 |
+| Grafana | http://localhost:3001 (login `admin` / `admin`) |
 
-## What ships
+The dashboard appears in Grafana's `GodpherHack` folder.
 
-- `prometheus.yml` -- single scrape job against `hub:3000/metrics`,
-  15s interval. External label `cluster=godpherhack-local`.
-- `grafana/provisioning/datasources/prometheus.yml` -- auto-adds the
-  Prometheus datasource as default.
-- `grafana/provisioning/dashboards/godpherhack.yml` -- file-based
-  provider that watches `/var/lib/grafana/dashboards` for JSON.
-- `grafana/dashboards/godpherhack.json` -- starter dashboard with:
-  request rate by route, p95 latency, total agent runs, Pinecone ops
-  by kind, 5xx rate, LLM tokens.
+## Files
+
+| File | Purpose |
+| --- | --- |
+| `prometheus.yml` | One scrape job against `hub:3000/metrics` every 15 seconds. |
+| `grafana/provisioning/datasources/prometheus.yml` | Adds Prometheus as the default datasource. |
+| `grafana/provisioning/dashboards/godpherhack.yml` | Loads dashboards from `/var/lib/grafana/dashboards`. |
+| `grafana/dashboards/godpherhack.json` | The dashboard: request rate by route, p95 latency, agent runs, Pinecone operations, 5xx rate, and model tokens. |
 
 ## In Kubernetes
 
-Use kube-prometheus-stack (Prometheus operator) + the ServiceMonitor in
-`deploy/k8s/servicemonitor.yaml`. The dashboard JSON works there too:
-import via Grafana UI, or wire up a ConfigMap with the
-`grafana_dashboard: "1"` label so the sidecar picks it up.
+Use kube-prometheus-stack with the ServiceMonitor in `deploy/k8s/servicemonitor.yaml`. Import the dashboard JSON through the Grafana UI, or put it in a ConfigMap labeled `grafana_dashboard: "1"` so the sidecar loads it.

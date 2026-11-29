@@ -2,7 +2,7 @@
 
 Status: implementation sequence with completed batches noted, 2026-10-21. This plan broadens the CTF-first product assumption in [the research roadmap](production-roadmap.md) to a configurable security investigation platform.
 
-Current implementation priority: configurable local retrieval, followed by PostgreSQL-backed workspace authorization and RLS across team records. The terminal foundation batch is complete. The deeper corpus-pattern analysis is deferred. The corpus is located at `/mnt/c/Users/shado/Coding/CTF` and contains both writeups and challenge artifacts; future ingestion must distinguish those source types.
+Current implementation priority: configurable local retrieval, followed by PostgreSQL-backed workspace authorization and RLS across team records. The terminal foundation batch is complete. The deeper corpus-pattern analysis is deferred. The corpus contains both writeups and challenge artifacts; future ingestion must distinguish those source types.
 
 Storage direction: use a self-hosted Qdrant backend for the lab deployment, with local embedding generation and incremental background indexing. Qdrant, independently configured Ollama/compatible-API embedding adapters, local JSON storage, and the existing Pinecone option are now selectable through validated Hub configuration. Chat-model selection remains independent. See [retrieval configuration](retrieval.md) for implemented boundaries and limitations. Incremental corpus indexing is still planned. Benchmark retrieval latency, time to first token, and generation throughput separately before publishing performance claims.
 
