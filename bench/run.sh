@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Run a Locust benchmark against a running Hub.
 #
-# Defaults are tuned for a quick presentation capture. Override any of
+# Defaults give a quick one-minute run. Override any of
 # them via env vars. Examples:
 #
 #   ./bench/run.sh                       # 30 users, 60s, 3/sec ramp

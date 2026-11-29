@@ -11,7 +11,7 @@ Override via env:
   RAMP_STEP_TIME  seconds per step (default 30)
 
 Usage:
-  locust -f bench/locustfile-ramp.py --host http://134.84.145.128:3000 \\
+  locust -f bench/locustfile-ramp.py --host http://localhost:3000 \\
     --headless --csv bench/results/ramp/stats
 """
 from __future__ import annotations

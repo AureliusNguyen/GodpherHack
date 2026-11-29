@@ -13,7 +13,7 @@ set -euo pipefail
 MAX="${RAMP_MAX:-50}"
 STEP="${RAMP_STEP:-5}"
 STEP_TIME="${RAMP_STEP_TIME:-30}"
-HOST="${HOST:-${HUB_BASE_URL:-http://134.84.145.128:3000}}"
+HOST="${HOST:-${HUB_BASE_URL:-http://localhost:3000}}"
 JWT="${LOCUST_JWT:-}"
 
 REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"

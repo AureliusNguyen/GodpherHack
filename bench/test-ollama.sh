@@ -3,24 +3,19 @@
 # the OllamaProvider hits in increasing complexity, so the first
 # failure tells you where the boundary is.
 #
-# Default target is the lab machine (134.84.145.128:11434) so
-# teammates can just run ./bench/diag-ollama.sh with no env config.
-# Override via HOST or OLLAMA_BASE_URL when testing local Ollama.
+# Default target is a local Ollama. Override via HOST or OLLAMA_BASE_URL.
 #
 # Usage:
-#   ./bench/diag-ollama.sh                              # lab default
-#   HOST=http://localhost:11434 ./bench/diag-ollama.sh  # local
-#   OLLAMA_BASE_URL=http://other ./bench/diag-ollama.sh # arbitrary
-#   MODEL=llama3:latest ./bench/diag-ollama.sh          # override model
+#   ./bench/test-ollama.sh                              # local Ollama
+#   HOST=http://other:11434 ./bench/test-ollama.sh      # another host
+#   MODEL=llama3:latest ./bench/test-ollama.sh          # override model
 
 set -u
 
-LAB_DEFAULT="http://134.84.145.128:11434"
-HOST="${HOST:-${OLLAMA_BASE_URL:-$LAB_DEFAULT}}"
+HOST="${HOST:-${OLLAMA_BASE_URL:-http://localhost:11434}}"
 MODEL="${MODEL:-qwen3:14b}"
 
 echo "Target: $HOST   Model: $MODEL"
-[ "$HOST" = "$LAB_DEFAULT" ] && echo "(using baked-in lab default; pass HOST=... to override)"
 
 PASS=0; FAIL=0
 say() { printf "\n=== %s ===\n" "$*"; }
